@@ -105,7 +105,7 @@ class MorningDesk extends HTMLElement{
   nav(){const items=[["home","盤前總覽"],["history","歷史報告"],["line","通知中心"]];if(this.member?.role==="admin")items.push(["admin","管理後臺"]);
     return '<header class="bar"><div class="shell mast"><button data-action="nav" data-value="home" class="brand" aria-label="晨盤首頁"><span class="logo">'+ico("mark",26)+'</span>晨盤 <small>Morning Desk</small></button><nav aria-label="主要選單" class="nav">'+items.map(([key,title])=>'<button data-action="nav" data-value="'+key+'" class="'+(key===this.tab?"on":"")+'" '+(key===this.tab?'aria-current="page"':'')+'>'+title+'</button>').join("")+'</nav><button class="account" data-action="account">'+ico("user")+(this.member?"我的帳戶":this.integrated?"會員登入":"訪客工作區")+'</button></div></header>';
   }
-  heading(){const r=this.report();const titles={home:["MARKET BRIEF","盤前總覽","收盤行情、新聞線索與三家模型觀點。"],history:["REPORT ARCHIVE","歷史報告","依報告日或行情交易日查看當時的合成快照。"],line:["NOTIFICATIONS","通知中心","管理個人盤前摘要與模擬通知紀錄。"],admin:["OPERATIONS","管理後臺","查看會員、排程與本機示範服務的執行紀錄。"]}[this.tab];
+  heading(){const r=this.report();const titles={home:["MARKET BRIEF","盤前總覽","上方網路資料獨立更新。日期與匯出僅適用於下方示範報告。"],history:["REPORT ARCHIVE","歷史報告","依報告日或行情交易日查看當時的合成快照。"],line:["NOTIFICATIONS","通知中心","管理個人盤前摘要與模擬通知紀錄。"],admin:["OPERATIONS","管理後臺","查看會員、排程與本機示範服務的執行紀錄。"]}[this.tab];
     return '<section class="header"><div><div class="eyeline"><i class="eye-rule"></i>'+titles[0]+'</div><h1>'+titles[1]+'</h1><p class="sub">'+titles[2]+'</p></div><div class="actions">'+(this.tab==="home"?'<label class="date">'+ico("calendar")+'<span class="sr">報告日期</span><select id="reportDate">'+options(this.book.reports.map(r=>r.date).reverse(),r.date)+'</select></label><button class="btn primary" data-action="export">'+ico("download")+' 匯出報告</button>':'')+'</div></section>';
   }
   strip(){
@@ -148,7 +148,7 @@ class MorningDesk extends HTMLElement{
   analysis(){
     const s=this.current();if(!s)return "";
     const r=this.report(),en=r.stocks[s.symbol];
-    return '<div class="desk-grid below"><section class="panel"><div class="panel-head"><div><div class="over">MODEL NOTES</div><h2>三家 AI 觀點</h2></div><select id="model" aria-label="篩選 AI 模型" class="filter">'+options(["全部模型",...Object.keys(en.models)],this.model)+'</select></div><div class="models">'+Object.entries(en.models).filter(([provider])=>this.model==="全部模型"||this.model===provider).map(([provider,m])=>'<div class="model"><strong>'+esc(provider)+'</strong><br><span class="tag">模擬・'+esc(m.status)+'</span><p>'+esc(m.note)+'</p></div>').join("")+'</div><div class="comparison"><div><b>共同觀點</b><p>'+esc(en.consensus)+'</p></div><div><b>分析分歧</b><p>'+esc(en.difference)+'</p></div></div><details><summary>快照、資料來源與限制</summary><p>快照 '+esc(r.snapshot)+'。行情截至 '+esc(r.market)+'，新聞截至 '+esc(r.cutoff.slice(0,19).replace("T"," "))+'（臺北）。行情、新聞和三家模型回應均為合成資料，僅供功能練習。</p></details></section><section class="panel newspanel"><div class="over">NEWS WIRE</div><h2>相關新聞</h2>'+this.searchBox("keyword","搜尋新聞關鍵字",this.keyword)+'<div id="newsRows">'+this.newsRows()+'</div></section></div>';
+    return '<div class="desk-grid below"><section class="panel"><div class="panel-head"><div><div class="over">MODEL NOTES</div><h2>三家 AI 觀點</h2></div><select id="model" aria-label="篩選 AI 模型" class="filter">'+options(["全部模型",...Object.keys(en.models)],this.model)+'</select></div><div class="models">'+Object.entries(en.models).filter(([provider])=>this.model==="全部模型"||this.model===provider).map(([provider,m])=>'<div class="model"><strong>'+esc(provider)+'</strong><br><span class="tag">模擬・'+esc(m.status)+'</span><p>'+esc(m.note)+'</p></div>').join("")+'</div><div class="comparison"><div><b>共同觀點</b><p>'+esc(en.consensus)+'</p></div><div><b>分析分歧</b><p>'+esc(en.difference)+'</p></div></div><details><summary>快照、資料來源與限制</summary><p>快照 '+esc(r.snapshot)+'。行情截至 '+esc(r.market)+'，新聞截至 '+esc(r.cutoff.slice(0,19).replace("T"," "))+'（臺北）。行情、新聞和三家模型回應均為合成資料，僅供功能練習。</p></details></section><section class="panel newspanel"><div class="over">NEWS WIRE</div><h2>示範新聞</h2>'+this.searchBox("keyword","搜尋新聞關鍵字",this.keyword)+'<div id="newsRows">'+this.newsRows()+'</div></section></div>';
   }
   historyRows(){const rows=[...this.book.reports].reverse().filter(r=>(!this.historyQuery||r.date===this.historyQuery)&&(!this.marketFilter||r.market===this.marketFilter));
     return rows.map(r=>'<div class="logrow"><div><span class="list-title">'+r.date+' 盤前報告</span><div class="meta">行情 '+r.market+'　更新 '+r.updated.slice(11,16)+'</div></div><button class="btn minor" data-action="report" data-value="'+r.date+'">查看報告</button></div>').join("")||'<p class="empty">這組日期沒有報告，請調整篩選條件。</p>';}
@@ -163,9 +163,38 @@ class MorningDesk extends HTMLElement{
     const row=(l,v)=>'<div class="logrow"><span>'+esc(l)+'</span><b>'+esc(v)+'</b></div>';
     return '<div class="desk-grid"><section class="panel"><div class="over">OPERATIONS</div><h2>示範服務狀態</h2>'+row("資料庫",a.db)+row("來源資料","凍結合成快照")+row("真實 AI 請求 / 費用",a.ai_calls+" 次 / USD "+a.cost_usd)+row("LINE 實際送出",a.line_sent+" 則")+row("個人模擬摘要",a.notices+" 則")+'<div class="row mg"><button class="btn" data-action="schedule">'+(a.enabled?"停用模擬排程":"允許模擬排程")+'</button><button class="btn" data-action="simulate">試跑選定報告日</button></div><p class="quiet mg">選定報告日 '+esc(this.date)+'。交易日排程為 07:30，目標 08:00。手動試跑使用既有快照。</p></section><section class="panel"><div class="over">MEMBERS</div><h2>會員名單</h2>'+a.users.map(u=>'<div class="logrow"><div>'+esc(u.email)+'<div class="meta">'+esc(u.role)+'</div></div>'+(u.role==="user"?'<button class="btn" data-action="askRevoke" data-value="'+esc(u.email)+'">登出所有裝置</button>':'')+'</div>').join("")+'</section><section class="panel"><h2>模擬執行紀錄</h2>'+(a.jobs.map(j=>row(j.report_date,j.snapshot_id)).join("")||'<p class="empty">尚無執行紀錄。</p>')+'</section><section class="panel"><h2>系統錯誤</h2>'+(a.errors.map(e=>row(e.area,e.message)).join("")||'<p class="empty">尚無已記錄錯誤。</p>')+'</section></div>';
   }
+  marketPanel(){
+    const s=this.current();if(!s)return "";
+    return '<section class="panel" style="margin-bottom:18px"><div class="panel-head"><div><div class="over">MARKET SOURCES</div><h2>'+esc(s.name)+' · 網路新聞與收盤價</h2></div><button class="btn minor" data-action="reloadMarket">更新</button></div><div id="closing" class="quiet"></div>'+this.searchBox("webFilter","搜尋網路新聞或媒體",this.webFilter||"")+'<div id="feed" aria-live="polite" style="max-height:280px;overflow:auto">讀取中…</div></section>';
+  }
+  showFeed(){
+    const feed=this.root("#feed"),d=this.marketData;if(!feed||!d||d.symbol!==this.current()?.symbol)return;
+    const q=(this.webFilter||"").trim().toLowerCase();
+    feed.innerHTML=d.news===null?"新聞來源暫時無法連線，請稍後更新。":d.news.filter(n=>(n.title+n.source).toLowerCase().includes(q)&&n.link.startsWith("https://news.google.com/")).map(n=>'<div class="news"><small>'+esc(n.at.slice(0,16).replace("T"," "))+' · '+esc(n.source)+'</small><p><a style="color:#185a56" target="_blank" rel="noopener noreferrer" href="'+esc(n.link)+'">'+esc(n.title)+'</a></p></div>').join("")||"近七天沒有符合的新聞。";
+  }
+  async loadMarket(force=false){
+    const feed=this.root("#feed");if(!feed)return;
+    const symbol=this.current().symbol;
+    const seq=this.marketSeq=(this.marketSeq||0)+1;
+    feed.textContent="讀取中…";
+    this.root("#closing").textContent="";
+    try{
+      let d=this.marketData;
+      if(force||d?.symbol!==symbol||Date.now()-this.loadedAt>300000){
+        const res=await fetch("/api/market?symbol="+symbol,{signal:AbortSignal.timeout(12000)});
+        if(!res.ok)throw Error();
+        d=await res.json();
+        if(seq!==this.marketSeq||!feed.isConnected)return;
+        if(d.symbol!==symbol)throw Error();
+        this.marketData=d;this.loadedAt=Date.now();
+      }
+      this.root("#closing").textContent=(d.quote?"證交所 "+d.quote.date+" 收盤 "+d.quote.price+" 元":"暫無可核對的前日收盤價")+" ｜ Google 新聞近七日，截至 "+d.through+" 23:59（臺北） · 查詢於 "+d.checked.slice(0,16).replace("T"," ");
+      this.showFeed();
+    }catch{if(seq===this.marketSeq){this.marketData=null;feed.textContent="暫時無法取得網路資料，請稍後更新。";}}
+  }
   draw(){
-    const content=this.tab==="home"?this.strip()+'<div class="desk-grid">'+this.chart()+this.watchPanel()+'</div>'+this.analysis():this.tab==="history"?this.archive():this.tab==="line"?this.line():this.adminPage();
-    this.shadowRoot.innerHTML='<style>'+this.css+'</style>'+this.nav()+'<main class="shell main">'+this.heading()+content+'<footer class="footer"><span>晨盤 Morning Desk　·　合成資料示範</span><span>臺灣市場　/　Asia/Taipei</span></footer></main><dialog aria-labelledby="dialogHeading"><div id="dialogContent"></div></dialog><div role="status" class="toast"></div>';
+    const content=this.tab==="home"?this.marketPanel()+'<h2 style="margin:18px 0">歷史示範報告 · 以下均為合成資料</h2>'+this.strip()+'<div class="desk-grid">'+this.chart()+this.watchPanel()+'</div>'+this.analysis():this.tab==="history"?this.archive():this.tab==="line"?this.line():this.adminPage();
+    this.shadowRoot.innerHTML='<style>'+this.css+'</style>'+this.nav()+'<main class="shell main">'+this.heading()+content+'<footer class="footer"><span>晨盤 Morning Desk　·　合成資料示範</span><span>臺灣市場　/　Asia/Taipei</span></footer></main><dialog aria-labelledby="dialogHeading"><div id="dialogContent"></div></dialog><div role="status" class="toast"></div>';this.loadMarket();
   }
   modal(title,html){
     this.root("#dialogContent").innerHTML='<div class="panel-head"><h2 id="dialogHeading">'+esc(title)+'</h2><button aria-label="關閉" data-action="close">×</button></div>'+html+'<p role="alert" class="error mg" id="problem"></p>';
@@ -209,7 +238,7 @@ class MorningDesk extends HTMLElement{
       switch(action){
         case "nav": this.tab=v;this.draw();if(["line","admin"].includes(v))await this.refresh(v);break;
         case "period":this.period=Number(v);this.draw();this.root('button[data-action="period"].on')?.focus({preventScroll:true});break;
-        case "stock":this.symbol=v;this.draw();this.root('.stock.selected')?.focus({preventScroll:true});break;
+        case "reloadMarket":await this.loadMarket(true);break;case "stock":this.webFilter="";this.symbol=v;this.draw();this.root('.stock.selected')?.focus({preventScroll:true});break;
         case "report":this.selectDate(v);break;
         case "clearDates":this.historyQuery="";this.marketFilter="";this.draw();break;
         case "account":case "login":this.auth();break;case "register":this.auth(true);break;
@@ -229,6 +258,7 @@ class MorningDesk extends HTMLElement{
   }
   input(e){const id=e.target.id,v=e.target.value;
     if(id==="stockQuery"){this.search=v;this.root(".stocks").innerHTML=this.stockRows();}
+    if(id==="webFilter"){this.webFilter=v;this.showFeed();}
     if(id==="keyword"){this.keyword=v;this.root("#newsRows").innerHTML=this.newsRows();}
     if(id==="histDate"||id==="marketFilter"){if(id==="histDate")this.historyQuery=v;else this.marketFilter=v;this.root("#histRows").innerHTML=this.historyRows();}
   }
