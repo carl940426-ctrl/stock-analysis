@@ -46,7 +46,7 @@ def run():
     owner = os.getenv("LINE_OWNER_USER_ID", "")
     if (os.getenv("LINE_DAILY_ENABLED") != "1" or not in_window(dt)
             or not all(re.fullmatch("U[a-f0-9]{32}", x)
-                       for x in (owner, os.getenv("LINE_BOT_USER_ID","")))):
+                       for x in (owner, bot.bot_id()))):
         return "inactive"
     ids = bot.subscribed(owner)
     if not ids or len(ids) > 6 or not all(code in market.NAMES for code in ids):

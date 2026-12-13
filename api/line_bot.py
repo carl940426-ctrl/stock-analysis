@@ -33,7 +33,8 @@ def request(method, path, body=None, retry=None):
                    "Content-Type": "application/json"}
         if retry:
             headers["X-Line-Retry-Key"] = retry
-        conn.request(method, PREFIX + path, json.dumps(body).encode() if body else None, headers)
+        endpoint = "/v2/bot/info" if path == "info" else PREFIX + path
+        conn.request(method, endpoint, json.dumps(body).encode() if body else None, headers)
         res = conn.getresponse()
         if path == "push":
             if res.status == 200 or (res.status == 409 and res.getheader("x-line-accepted-request-id")):
@@ -44,6 +45,20 @@ def request(method, path, body=None, retry=None):
         return json.loads(res.read(65536))
     finally:
         conn.close()
+
+
+def bot_id():
+    configured = os.getenv("LINE_BOT_USER_ID", "")
+    if configured:
+        return configured
+    expected = os.getenv("LINE_BOT_BASIC_ID", "")
+    if not expected or not os.getenv("LINE_CHANNEL_ACCESS_TOKEN"):
+        return ""
+    info = request("GET", "info")
+    uid = info.get("userId", "")
+    if info.get("basicId") != expected or not re.fullmatch("U[a-f0-9]{32}", uid):
+        return ""
+    return uid
 
 
 def preflight(content):
@@ -109,7 +124,7 @@ def text_command(e):
 
 def handle(body):
     owner = os.getenv("LINE_OWNER_USER_ID", "")
-    bot = os.getenv("LINE_BOT_USER_ID", "")
+    bot = bot_id()
     if (not re.fullmatch("U[a-f0-9]{32}", owner)
             or not re.fullmatch("U[a-f0-9]{32}", bot) or body.get("destination") != bot):
         return "disabled"
@@ -149,7 +164,10 @@ def handle(body):
 
 
 def owner_key(owner):
-    return hashlib.sha256((os.environ["LINE_BOT_USER_ID"] + "|" + owner).encode()).hexdigest()
+    bot = bot_id()
+    if not re.fullmatch("U[a-f0-9]{32}", bot):
+        raise ValueError("bot identity unavailable")
+    return hashlib.sha256((bot + "|" + owner).encode()).hexdigest()
 
 
 def save(owner, symbols, timestamp):

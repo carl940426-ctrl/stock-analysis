@@ -90,3 +90,12 @@ class Tests(unittest.TestCase):
     def test_window(self):
         for h,m,allowed in [(7,59,False),(8,0,True),(8,4,True),(8,5,False),(9,0,False)]:
             self.assertEqual(d.in_window(datetime(2026,12,13,h,m)),allowed)
+
+    @patch.object(b, "request")
+    def test_bot_identity(self, req):
+        with patch.dict(os.environ, LINE_BOT_USER_ID="", LINE_BOT_BASIC_ID="@official"):
+            req.return_value = dict(userId=BOT, basicId="@different")
+            self.assertEqual(b.handle(body("訂閱 2330")), "disabled")
+            req.return_value = dict(userId=BOT, basicId="@official")
+            self.assertEqual(b.bot_id(), BOT)
+            self.assertEqual(b.owner_key(OWNER), b.hashlib.sha256((BOT+"|"+OWNER).encode()).hexdigest())
