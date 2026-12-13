@@ -15,3 +15,13 @@ d.webFilter='';d.symbol='2317';await d.loadMarket();assert.match(feed.innerHTML,
 ctx.fetch=async()=>{throw Error()};await d.loadMarket(true);assert.match(feed.textContent,/無法取得/);
 console.log('Panel checks passed');
 })();
+assert.doesNotMatch(html,/id="sample"|synthetic|合成稿|模擬・|2026-11-30|3 \/ 3/);
+const app=new Desk();
+app.shadowRoot={};
+const nodes={};
+app.root=id=>nodes[id]??={isConnected:true};
+app.connectedCallback();
+assert.equal(app.list.length,0);
+assert.match(app.shadowRoot.innerHTML,/台積電/);
+assert.match(nodes['#stocks'].innerHTML,/鴻海/);
+assert.doesNotMatch(app.shadowRoot.innerHTML,/1,162.96|合成|模型完成/);

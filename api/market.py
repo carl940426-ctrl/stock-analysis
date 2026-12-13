@@ -36,13 +36,16 @@ def news(symbol, end):
     items = []
     for item in ET.fromstring(raw).findall("./channel/item"):
         try:
-            at = parsedate_to_datetime(item.findtext("pubDate") or "").astimezone(TW)
+            stamp = parsedate_to_datetime(item.findtext("pubDate") or "")
+            if stamp.tzinfo is None:
+                continue
+            at = stamp.astimezone(TW)
             link = (item.findtext("link") or "").strip()
             if not (end - timedelta(days=7) <= at < end and link.startswith("https://news.google.com/")):
                 continue
             source = (item.findtext("source") or "").strip()
             title = (item.findtext("title") or "").removesuffix(" - " + source).strip()
-            if not any(n.casefold() in title.replace("臺", "台").casefold() for n in names):
+            if not source or not any(n.casefold() in title.replace("臺", "台").casefold() for n in names):
                 continue
             items.append(dict(title=title, source=source, link=link, at=at.isoformat()))
         except (ValueError, TypeError, OverflowError):
